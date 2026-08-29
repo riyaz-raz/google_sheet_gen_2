@@ -1,0 +1,145 @@
+/**
+ * Utility functions for the commit logger.
+ */
+
+/** Format a Date in a given format like Python's strftime. */
+function strftime(date: Date, format: string): string {
+  const pad = (n: number, width = 2) => String(n).padStart(width, "0");
+  const months = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+  ];
+
+  return format
+    .replace(/%Y/g, () => String(date.getUTCFullYear()).padStart(4, "0"))
+    .replace(/%B/g, () => months[date.getUTCMonth()] ?? "")
+    .replace(/%m/g, () => pad(date.getUTCMonth() + 1))
+    .replace(/%d/g, () => pad(date.getUTCDate()))
+    .replace(/%H/g, () => pad(date.getUTCHours()))
+    .replace(/%M/g, () => pad(date.getUTCMinutes()))
+    .replace(/%S/g, () => pad(date.getUTCSeconds()));
+}
+
+/** Get current month name and year, e.g. "August 2026". */
+export function getCurrentMonth(): string {
+  return strftime(new Date(), "%B %Y");
+}
+
+/** Get the first day of the current month (UTC). */
+export function getCurrentMonthStart(): Date {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0, 0));
+}
+
+/**
+ * Clean a commit message by removing common conventional-commit prefixes.
+ */
+export function cleanCommitMessage(message: string): string {
+  const prefixes = [
+    "feat:", "fix:", "chore:", "docs:", "style:", "refactor:",
+    "perf:", "test:", "build:", "ci:",
+  ];
+
+  for (const prefix of prefixes) {
+    if (message.toLowerCase().startsWith(prefix)) {
+      return message.slice(prefix.length).trim();
+    }
+  }
+
+  return message;
+}
+
+/** Title-case a string, approximating Python's str.title(). */
+function toTitleCase(value: string): string {
+  return value.replace(/\w\S*/g, (word) => {
+    return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+  });
+}
+
+/**
+ * Format a repository path to a clean project name.
+ */
+export function formatProjectName(repoPath: string): string {
+  const repoName = repoPath.split(/[\\/]/).pop() ?? repoPath;
+
+  // Clean up common patterns (order matters, mirrors the Python source).
+  const replacements: Record<string, string> = {
+    "_flutter": "",
+    "_v2": "",
+    "_v3": "",
+    "_customer": " Customer",
+    "_dealer": " Dealer",
+    "_admin": " Admin",
+  };
+
+  let projectName = repoName;
+  for (const old of Object.keys(replacements)) {
+    if (projectName.includes(old)) {
+      projectName = projectName.replace(old, replacements[old] ?? "");
+    }
+  }
+
+  return toTitleCase(projectName);
+}
+
+/**
+ * Parse a git date string like "Fri Jul 25 14:30:00 2026 +0530"
+ * as a UTC Date. Returns null if it cannot be parsed.
+ */
+function parseGitDate(dateStr: string): Date | null {
+  const datePart = dateStr.split("+")[0]!.trim();
+  const match = datePart.match(
+    /^[A-Za-z]+\s+([A-Za-z]+)\s+(\d{1,2})\s+(\d{2}):(\d{2}):(\d{2})\s+(\d{4})$/
+  );
+  if (!match) return null;
+
+  const monthNames = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+  ];
+  const month = monthNames.indexOf(match[1] ?? "");
+  if (month === -1) return null;
+
+  const day = Number(match[2]);
+  const hours = Number(match[3]);
+  const minutes = Number(match[4]);
+  const seconds = Number(match[5]);
+  const year = Number(match[6]);
+
+  const date = new Date(Date.UTC(year, month, day, hours, minutes, seconds));
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/**
+ * Convert a git date string to a readable format.
+ *
+ * e.g. "Fri Jul 25 14:30:00 2026 +0530" -> "2026-07-25 14:30"
+ */
+export function formatGitDate(dateStr: string): string {
+  const date = parseGitDate(dateStr);
+  if (!date) return dateStr;
+  return strftime(date, "%Y-%m-%d %H:%M");
+}
+
+/**
+ * Check if a git date string is in the current month.
+ */
+export function isInCurrentMonth(dateStr: string): boolean {
+  const date = parseGitDate(dateStr);
+  if (!date) return false;
+  const now = new Date();
+  return (
+    date.getUTCFullYear() === now.getUTCFullYear() &&
+    date.getUTCMonth() === now.getUTCMonth()
+  );
+}
+
+/**
+ * Get the first day of the current month for git log.
+ * Git's --since excludes the start date, so we subtract 1 day.
+ */
+export function getMonthStartForGit(): string {
+  const start = getCurrentMonthStart();
+  start.setUTCDate(start.getUTCDate() - 1);
+  return strftime(start, "%Y-%m-%d");
+}
