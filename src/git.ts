@@ -43,7 +43,7 @@ export class GitCommitFetcher {
 
   /**
    * Get the first day of the current (or previous) month for git log.
-   * Git's --since excludes the start date, so we subtract 1 day.
+   * Git's --since is inclusive of the start date.
    */
   getMonthStart(): string {
     return getMonthStartForGit(this.prevMonth ? -1 : 0);

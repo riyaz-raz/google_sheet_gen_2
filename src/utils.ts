@@ -160,11 +160,9 @@ export function isInCurrentMonth(dateStr: string): boolean {
 
 /**
  * Get the first day of a month for git log.
- * Git's --since excludes the start date, so we subtract 1 day.
+ * Git's --since is inclusive of the start date, so no adjustment is needed.
  * Pass offset = -1 for the previous month.
  */
 export function getMonthStartForGit(offset = 0): string {
-  const start = getMonthStart(offset);
-  start.setUTCDate(start.getUTCDate() - 1);
-  return strftime(start, "%Y-%m-%d");
+  return strftime(getMonthStart(offset), "%Y-%m-%d");
 }
