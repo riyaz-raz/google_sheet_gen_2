@@ -28,9 +28,11 @@ export interface Commit {
 
 export class GitCommitFetcher {
   private readonly maxCommits: number | null;
+  private readonly prevMonth: boolean;
 
-  constructor(maxCommits: number | null = null) {
+  constructor(maxCommits: number | null = null, prevMonth = false) {
     this.maxCommits = maxCommits;
+    this.prevMonth = prevMonth;
   }
 
   /** Check if a path is a valid git repository. */
@@ -40,11 +42,11 @@ export class GitCommitFetcher {
   }
 
   /**
-   * Get the first day of the current month for git log.
+   * Get the first day of the current (or previous) month for git log.
    * Git's --since excludes the start date, so we subtract 1 day.
    */
   getMonthStart(): string {
-    return getMonthStartForGit();
+    return getMonthStartForGit(this.prevMonth ? -1 : 0);
   }
 
   /** Run a git log command and return its stdout, or null on failure. */

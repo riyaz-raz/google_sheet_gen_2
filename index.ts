@@ -8,19 +8,23 @@
 import { ConfigLoader } from "./src/config.ts";
 import { GitCommitFetcher } from "./src/git.ts";
 import { SheetSender } from "./src/sheets.ts";
-import { getCurrentMonth } from "./src/utils.ts";
+import { getCurrentMonth, getPreviousMonth } from "./src/utils.ts";
 
-function printHeader(): void {
+function printHeader(prevMonth: boolean): void {
+  const month = prevMonth ? getPreviousMonth() : getCurrentMonth();
   console.log("🚀 Git Commit Logger");
   console.log("=".repeat(50));
-  console.log(`📅 Logging commits for: ${getCurrentMonth()}`);
+  console.log(`📅 Logging commits for: ${month}`);
   console.log("🔄 Mode: Clear sheet and replace with fresh data");
   console.log("=".repeat(50));
 }
 
 async function main(): Promise<void> {
+  // Parse flags.
+  const prevMonth = process.argv.includes("--prev");
+
   // Print header.
-  printHeader();
+  printHeader(prevMonth);
 
   // Load configuration.
   const config = new ConfigLoader("config.json");
@@ -42,7 +46,7 @@ async function main(): Promise<void> {
   console.log("📂 Fetching commits from repositories...");
   console.log("-".repeat(50));
 
-  const fetcher = new GitCommitFetcher(maxCommits);
+  const fetcher = new GitCommitFetcher(maxCommits, prevMonth);
   const allCommits = fetcher.fetchAllRepos(repositories);
 
   if (allCommits.length === 0) {
@@ -70,7 +74,8 @@ async function main(): Promise<void> {
   // Print summary.
   console.log("\n" + "=".repeat(50));
   if (successCount === totalCount && successCount > 0) {
-    console.log(`📊 Successfully logged all ${successCount} commits for ${getCurrentMonth()}`);
+    const month = prevMonth ? getPreviousMonth() : getCurrentMonth();
+    console.log(`📊 Successfully logged all ${successCount} commits for ${month}`);
   } else if (successCount > 0) {
     console.log(`📊 Partially logged ${successCount}/${totalCount} commits for ${getCurrentMonth()}`);
     console.log("💡 Run the script again to retry failed commits");

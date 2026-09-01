@@ -20,15 +20,39 @@ function strftime(date: Date, format: string): string {
     .replace(/%S/g, () => pad(date.getUTCSeconds()));
 }
 
+/** Get a month name and year relative to now, e.g. "August 2026". */
+export function getMonth(offset: number): string {
+  const now = new Date();
+  return strftime(
+    new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1)),
+    "%B %Y"
+  );
+}
+
 /** Get current month name and year, e.g. "August 2026". */
 export function getCurrentMonth(): string {
-  return strftime(new Date(), "%B %Y");
+  return getMonth(0);
+}
+
+/** Get previous month name and year, e.g. "July 2026". */
+export function getPreviousMonth(): string {
+  return getMonth(-1);
+}
+
+/** Get the first day of a month relative to now (UTC). */
+export function getMonthStart(offset: number): Date {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1, 0, 0, 0, 0));
 }
 
 /** Get the first day of the current month (UTC). */
 export function getCurrentMonthStart(): Date {
-  const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0, 0));
+  return getMonthStart(0);
+}
+
+/** Get the first day of the previous month (UTC). */
+export function getPreviousMonthStart(): Date {
+  return getMonthStart(-1);
 }
 
 /**
@@ -135,11 +159,12 @@ export function isInCurrentMonth(dateStr: string): boolean {
 }
 
 /**
- * Get the first day of the current month for git log.
+ * Get the first day of a month for git log.
  * Git's --since excludes the start date, so we subtract 1 day.
+ * Pass offset = -1 for the previous month.
  */
-export function getMonthStartForGit(): string {
-  const start = getCurrentMonthStart();
+export function getMonthStartForGit(offset = 0): string {
+  const start = getMonthStart(offset);
   start.setUTCDate(start.getUTCDate() - 1);
   return strftime(start, "%Y-%m-%d");
 }
