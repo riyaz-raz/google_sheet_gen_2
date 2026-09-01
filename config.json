@@ -8,7 +8,7 @@
   ],
   "settings": {
     "max_commits_per_run": null,
-    "timeout": 60,
+    "timeout": 300,
     "retries": 2,
     "timezone": "Asia/Kolkata"
   }
